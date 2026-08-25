@@ -1,0 +1,65 @@
+# THINGS Unified Dataset Configuration
+# Supports EEG (63ch × 101tp), fMRI (211339 voxels), image features (omni/clip/ib)
+#
+# Modality modes:
+#   "eeg":  batch = {video, eeg}
+#   "fmri": batch = {video, fmri}
+#   "both": batch = {video, eeg, fmri}  (matched by stimulus image)
+
+_target_: src.data.datamodules.things_dm.ThingsDataModule
+
+# ---- modality (overridden in experiment configs) ----
+modality: "eeg"
+
+# ---- data paths ----
+eeg_dir: ${paths.data_dir}/things/things-eeg/epochs_npy
+fmri_dir: ${paths.data_dir}/things/things-fmri/trial_betas
+fmri_metadata_dir: ${paths.data_dir}/things/things-fmri/preprocessed/betas_csv
+feature_dir: ${paths.data_dir}/things/image_feature
+feature_source: "omni"
+
+# ---- subjects ----
+# EEG: 50 subjects (sub-01 to sub-50); use subset for speed
+eeg_subjects:
+  - "sub-01"
+  - "sub-02"
+  - "sub-03"
+  - "sub-04"
+  - "sub-05"
+  - "sub-06"
+  - "sub-07"
+  - "sub-08"
+  - "sub-09"
+  - "sub-10"
+
+# fMRI: 3 subjects
+fmri_subjects:
+  - "sub-01"
+  - "sub-02"
+  - "sub-03"
+
+# ---- shape params (referenced by model configs) ----
+eeg_channels: 63
+eeg_timepoints: 101
+fmri_num_voxels: 211339
+# fMRI is reshaped to [B, 1, V] in the datamodule
+num_tr: 1
+
+# ---- normalization ----
+normalize_eeg: true
+normalize_fmri: true
+
+# ---- split ----
+split_mode: "random"
+split_ratios: [0.8, 0.1, 0.1]
+split_seed: 42
+
+# ---- label mapping cache ----
+cache_dir: ${paths.data_dir}/things/cache
+
+# ---- DataLoader ----
+batch_size: 32
+num_workers: 4
+pin_memory: true
+persistent_workers: true
+drop_last: true

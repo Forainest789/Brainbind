@@ -1,0 +1,10 @@
+# Adam Optimizer Configuration (match BRIANBIND)
+# Used as default; experiment configs can override individual fields
+
+_target_: torch.optim.Adam
+_partial_: true
+
+lr: 5e-4
+betas: [0.9, 0.999]
+eps: 1e-8
+weight_decay: 1e-5

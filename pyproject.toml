@@ -1,0 +1,46 @@
+[project]
+name = "brainbind"
+version = "0.1.0"
+description = "BRAINBIND project"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "torch",
+    "pytorch-lightning",
+    "numpy",
+    "hydra-core",
+    "omegaconf",
+    "wandb",
+    "accelerate",
+    "einops",
+    "scipy",
+    "opencv-python",
+    "tqdm",
+    "matplotlib",
+    "transformers",
+]
+
+[project.optional-dependencies]
+dev = [
+    "black[jupyter]>=24.0.0",
+    "pre-commit",
+    "pytest",
+]
+
+[tool.black]
+line-length = 128
+target-version = ["py39", "py310", "py311", "py312"]
+include = '\.(pyi?|ipynb)$'
+exclude = '''
+/(
+    \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | _build
+  | buck-out
+  | build
+  | dist
+)/
+'''

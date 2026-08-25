@@ -1,0 +1,47 @@
+# @package _global_
+
+# Experiment: BrainBind EEG - S4AE on NATVIEW_EEGFMRI dataset
+# Uses the same architecture as CineBrain experiments but with NATVIEW dimensions
+
+defaults:
+  - override /data: natview_eegfmri
+  - override /model: s4ae_natview
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "brainbind_natview_eeg_s4ae"
+tags: ["natview", "eeg", "s4ae"]
+
+data:
+  root1: ${paths.data_dir}/NATVIEW_EEGFMRI/segment_data
+  batch_size: 128        # Smaller batch due to larger fMRI (271633 voxels)
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+
+# Optimizer (same as CineBrain: Adam, lr=5e-4, wd=1e-5)
+optim:
+  _target_: torch.optim.Adam
+  _partial_: true
+  lr: 5.0e-4
+  weight_decay: 1.0e-5
+
+# Scheduler: CosineAnnealingLR (T_max computed dynamically)
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 30
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+
+logger:
+  wandb:
+    project: "brainbind_new_310"
+    name: ${task_name}
+    group: "brainbind_natview_eeg_s4ae"
+    tags: ["natview", "eeg", "s4ae"]
+    notes: "EEG-only S4AE training on NATVIEW_EEGFMRI dataset"

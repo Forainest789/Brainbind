@@ -1,0 +1,53 @@
+_target_: pytorch_lightning.trainer.Trainer
+_convert_: all
+
+default_root_dir: ${paths.output_dir}
+
+# Hardware
+accelerator: auto
+devices: auto
+strategy: ddp_find_unused_parameters_true
+
+# Precision
+precision: 32-true
+
+# Training
+min_epochs: 1
+max_epochs: 200
+check_val_every_n_epoch: 1
+
+# Gradient
+gradient_clip_val: 1.0
+gradient_clip_algorithm: "norm"
+accumulate_grad_batches: 1
+
+# Logging
+log_every_n_steps: 50
+enable_progress_bar: true
+enable_model_summary: true
+
+# Checkpointing (managed by callbacks)
+enable_checkpointing: true
+
+# Debug features
+fast_dev_run: false
+overfit_batches: 0
+
+# Validation
+val_check_interval: 1.0
+limit_val_batches: 1.0
+limit_train_batches: 1.0
+limit_test_batches: 1.0
+
+# Profiling
+profiler: null
+
+# Anomaly detection (disable for production)
+detect_anomaly: false
+
+# Performance
+benchmark: true
+
+# Misc
+reload_dataloaders_every_n_epochs: 0
+deterministic: False

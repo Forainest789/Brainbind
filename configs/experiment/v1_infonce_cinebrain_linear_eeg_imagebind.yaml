@@ -1,0 +1,51 @@
+# @package _global_
+# Baseline cell: CineBrain EEG Linear Probe -> ImageBind.
+
+defaults:
+  - override /data: cinebrain_ib
+  - override /model: linear_probe
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "v1_infonce_cinebrain_linear_eeg_imagebind"
+tags: ["v1", "infonce", "cinebrain", "eeg", "imagebind", "linear_probe", "baseline"]
+
+embed_dim: 1024
+
+data:
+  batch_size: 128
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+  eeg_channels: 64
+
+model:
+  backbone:
+    modality: "eeg"
+    input_channels: ${data.eeg_channels}
+    input_length: 4000
+
+optim:
+  _target_: torch.optim.AdamW
+  _partial_: true
+  lr: 1.0e-3
+  weight_decay: 1.0e-3
+
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 30
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+
+logger:
+  wandb:
+    project: "brainbind_v1_infonce"
+    name: ${task_name}
+    group: "cinebrain_baselines_imagebind"
+    tags: ${tags}
+    notes: "Linear probe (1 layer) CineBrain EEG vs ImageBind."

@@ -1,0 +1,60 @@
+# @package _global_
+
+# Main configuration file for BrainBind experiments
+# Follows Hydra best practices (learned from lightning-hydra-template)
+
+defaults:
+  - _self_
+  - data: cinebrain
+  - model: s4ae
+  - callbacks: default
+  - logger: wandb
+  - trainer: default
+  - paths: default
+  - extras: default
+  - hydra: default
+
+  # experiment configs allow for version control of specific hyperparameters
+  # e.g. best hyperparameters for given model and datamodule
+  - experiment: null
+
+  # debugging config (enable through command line, e.g. `python tools/train.py debug=default`)
+  - debug: null
+
+# task name, determines output directory path
+task_name: "brainbind_experiment"
+
+# tags to help you identify your experiments
+# you can overwrite this in experiment configs
+tags: ["brainbind"]
+
+# set False to skip model training
+train: True
+
+# evaluate on test set, using best model weights achieved during training
+test: True
+
+# seed for random number generators in pytorch, numpy and python.random
+seed: 42
+
+# Video feature embedding dimension (override per experiment):
+#   Omni:       2048
+#   ImageBind:  1024
+embed_dim: 2048
+
+# simply provide checkpoint path to resume training
+ckpt_path: null
+
+# optimizer config (match BRIANBIND: Adam, lr=5e-4, wd=1e-5)
+optim:
+  _target_: torch.optim.Adam
+  _partial_: true
+  lr: 5e-4
+  betas: [0.9, 0.999]
+  eps: 1e-8
+  weight_decay: 1e-5
+
+# scheduler config (CosineAnnealing, computed dynamically in train.py)
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01

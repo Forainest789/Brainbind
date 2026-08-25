@@ -1,0 +1,59 @@
+# MLP Baseline Model Configuration
+#
+#
+#
+#   forward(eeg, fmri=None) → {"embedding": Tensor[B,D], "reconstruction": Tensor[B,C,L]}
+#
+# class MLPBaseline(nn.Module):
+#     def __init__(self, input_dim, hidden_dims, embed_dim, dropout=0.1, ...):
+#         self.encoder = nn.Sequential(
+#             nn.Flatten(),
+#             nn.Linear(input_dim, hidden_dims[0]),
+#             nn.GELU(), nn.Dropout(dropout),
+#             nn.Linear(hidden_dims[0], hidden_dims[1]),
+#             nn.GELU(), nn.Dropout(dropout),
+#             nn.Linear(hidden_dims[1], embed_dim),
+#         )
+#         self.decoder = nn.Sequential(
+#             nn.Linear(embed_dim, hidden_dims[1]),
+#             nn.GELU(),
+#             nn.Linear(hidden_dims[1], input_dim),
+#         )
+
+_target_: src.models.factory.build_model
+
+training_mode: "joint"
+contrastive_weight: 1.0
+reconstruction_weight: 0.25
+
+eeg_roi_indices: [36,34,38,35,32,37,30,39,31,42,29,43,26,44,27,41]  # 16 visual ROI channels
+norm_input: true
+label_mode: "stim_label"
+
+backbone:
+  _target_: src.models.backbones.mlp_baseline.MLPBaseline
+
+  modality: "eeg"
+
+  input_channels: 16
+  input_length: 4000           # num_tr * eeg_tr_length = 5 × 800
+
+  hidden_dims: [2048, 1024]
+
+  embed_dim: 2048
+
+  dropout: 0.1
+  use_bn: false
+  use_ln: true
+
+contrastive_loss:
+  _target_: src.models.losses.contrastive_loss.InfoNCELoss
+  temperature: 0.05
+  gather_distributed: true
+
+reconstruction_loss:
+  _target_: src.models.losses.reconstruction_loss.ReconstructionLoss
+  loss_type: "l1"
+  modality_weights:
+    eeg: 1.0
+    fmri: 1.0

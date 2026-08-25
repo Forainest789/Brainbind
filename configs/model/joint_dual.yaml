@@ -1,0 +1,80 @@
+# Joint Dual Backbone — EEG and fMRI simultaneously mapped to a SHARED
+# video feature space under InfoNCE (BrainBind-style anchor binding).
+#
+# Per-modality InfoNCE is ON (per_modality_contrastive_weight > 0) so that
+# at inference, either EEG-alone or fMRI-alone is independently decodable.
+
+_target_: src.models.factory.build_model
+
+# InfoNCE only — no reconstruction
+training_mode: "contrastive_only"
+contrastive_weight: 1.0            # joint (fused) embedding ↔ video
+per_modality_contrastive_weight: 0.5   # eeg-alone & fmri-alone ↔ video
+
+reconstruction_weight: 0.0
+
+eeg_roi_indices: null
+norm_input: true
+label_mode: "stim_label"
+
+# ── Backbone: JointDualBackbone with two independent encoders ──
+backbone:
+  _target_: src.models.backbones.joint_dual.JointDualBackbone
+
+  embed_dim: ${embed_dim}            # must match video feature dim
+  fuse_mode: "mean"                  # "mean" | "concat" | "weighted"
+  return_per_modality: true
+
+  # EEG encoder — uses S4AE in EEG-only mode (independent of fMRI)
+  eeg_encoder:
+    _target_: src.models.backbones.s4ae.S4AEBackbone
+    modality: "eeg"
+    C_in: ${data.eeg_channels}
+    C: 32
+    C_latent: 64
+    L: 4000                           # num_tr * eeg_tr_length (5 * 800 default)
+    L_norm: 512
+    kernel: "s4d"
+    bidirectional: false
+    num_blocks: 4
+    num_blocks_decoder: 2
+    num_lin_per_mlp: 2
+    embedding_dim: ${embed_dim}
+    use_act_bottleneck: false
+    use_temporal_mlp: true
+    tmlp_layers: 2
+    tmlp_hidden: null
+    tmlp_dropout: 0.1
+    tmlp_use_ln: true
+
+  # fMRI encoder — uses S4AE in fMRI-only mode (independent of EEG)
+  fmri_encoder:
+    _target_: src.models.backbones.s4ae.S4AEBackbone
+    modality: "fmri"
+    C_in: ${data.num_tr}              # 5 TRs as "channels"
+    C: 32
+    C_latent: 64
+    L: ${data.fmri_num_voxels}
+    L_norm: 512
+    kernel: "s4d"
+    bidirectional: false
+    num_blocks: 4
+    num_blocks_decoder: 2
+    num_lin_per_mlp: 2
+    embedding_dim: ${embed_dim}
+    use_act_bottleneck: false
+    fmri_C_in: ${data.num_tr}
+    fmri_L: ${data.fmri_num_voxels}
+    use_temporal_mlp: true
+    tmlp_layers: 2
+    tmlp_hidden: null
+    tmlp_dropout: 0.1
+    tmlp_use_ln: true
+
+# InfoNCE (NT-Xent) — single shared loss instance for joint + per-modality
+contrastive_loss:
+  _target_: src.models.losses.contrastive_loss.InfoNCELoss
+  temperature: 0.05
+  gather_distributed: true
+
+reconstruction_loss: null

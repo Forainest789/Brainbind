@@ -1,0 +1,5 @@
+early_stopping:
+  monitor: "val/mean_recall@1"
+  patience: 20
+  mode: "max"
+  min_delta: 0.0001

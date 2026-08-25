@@ -1,0 +1,79 @@
+# Dual Transformer Model Configuration for NATVIEW_EEGFMRI
+# Adapted from dual_transformer.yaml for NATVIEW data dimensions:
+#   EEG: 60 channels × 1500 samples/TR → seq_length = 7500
+#   fMRI: 10163 visual ROI voxels/TR (was 271633)
+
+_target_: src.models.factory.build_model
+
+# Training mode — joint: contrastive (InfoNCE) + reconstruction (L1)
+training_mode: "joint"
+
+# Loss weights (BRIANBIND: contrastive=1.0, reconstruction=0.25)
+contrastive_weight: 1.0
+reconstruction_weight: 0.25
+
+# No EEG ROI for NATVIEW (60 channels, use all)
+eeg_roi_indices: null
+norm_input: true
+
+# Label mode for contrastive loss:
+#   "stim_label" - use globally-consistent integer labels pre-computed by dataset
+#   "video_id"   - per-batch on-the-fly encoding from video_id strings
+label_mode: "stim_label"
+
+# Backbone: Dual Transformer
+backbone:
+  _target_: src.models.backbones.dual_transformer.DualTransformerBackbone
+
+  modality: "auto"
+
+  # EEG Transformer
+  # NATVIEW EEG input: [B, 60, 7500] → transpose → [B, 7500, 60] → project → d_model
+  eeg_transformer:
+    input_channels: ${data.eeg_channels}   # 60
+    seq_length: 7500                       # 5 × 1500
+    temporal_stride: 8                     # 7500 → 937 timesteps (avoid OOM)
+    d_model: 768
+    nhead: 8
+    num_layers: 6
+    dim_feedforward: 3072
+    dropout: 0.1
+    activation: "gelu"
+    norm_first: true
+
+  # fMRI Transformer
+  # NATVIEW fMRI input: [B, 5, 10163] → project voxels → d_model
+  fmri_transformer:
+    input_dim: ${data.fmri_num_voxels}     # 10163 visual ROI
+    d_model: 768
+    nhead: 8
+    num_layers: 4
+    dim_feedforward: 3072
+    dropout: 0.1
+    activation: "gelu"
+    norm_first: true
+
+  # Cross-modal fusion
+  fusion:
+    fusion_type: "cross_attention"
+    num_fusion_layers: 2
+    d_model: 768
+    nhead: 8
+
+  # Output embedding (must match video embed dim for direct contrastive)
+  embed_dim: 2048
+
+# Loss: Contrastive (InfoNCE)
+# To switch to SupCon: model.contrastive_loss._target_=src.models.losses.supcon_loss.SupConLoss
+contrastive_loss:
+  _target_: src.models.losses.contrastive_loss.InfoNCELoss
+  temperature: 0.05
+  gather_distributed: true
+
+# Loss: Reconstruction (L1, matching BRIANBIND)
+reconstruction_loss:
+  _target_: src.models.losses.reconstruction_loss.ReconstructionLoss
+  loss_type: "l1"
+  modality_weights:
+    eeg: 1.0
+    fmri: 1.0

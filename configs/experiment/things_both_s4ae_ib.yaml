@@ -1,0 +1,49 @@
+# @package _global_
+
+# Experiment: THINGS Both (EEG+fMRI) - S4AE (ImageBind features, 1024-dim)
+
+defaults:
+  - override /data: things
+  - override /model: s4_dual_encoder_things
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "things_both_s4ae_ib"
+tags: ["things", "eeg", "fmri", "s4ae", "ib"]
+
+data:
+  modality: "both"
+  feature_source: "imagebind"
+  batch_size: 32
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+
+model:
+  backbone:
+    embed_dim: 1024
+
+optim:
+  _target_: torch.optim.Adam
+  _partial_: true
+  lr: 1.0e-4
+  weight_decay: 1.0e-5
+
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 30
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+
+logger:
+  wandb:
+    project: "brainbind_new_310"
+    name: ${task_name}
+    group: "things_both_s4ae"
+    tags: ${tags}
+    notes: "THINGS EEG+fMRI dual-modality S4AE training (ImageBind 1024-dim features)"

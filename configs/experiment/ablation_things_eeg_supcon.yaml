@@ -1,0 +1,57 @@
+# @package _global_
+# Ablation: THINGS EEG — SupCon contrastive ONLY
+# image_base → stim_label: subjects viewing same image are positives
+
+defaults:
+  - override /data: things
+  - override /model: s4ae_things
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "ablation_things_eeg_supcon"
+tags: ["ablation", "things", "eeg", "s4ae", "supcon", "contrast_only"]
+
+data:
+  modality: "eeg"
+  feature_source: "omni"
+  batch_size: 32
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+
+model:
+  backbone:
+    modality: "eeg"
+  training_mode: "contrastive_only"
+  contrastive_weight: 1.0
+  reconstruction_weight: 0.0
+  contrastive_loss:
+    _target_: src.models.losses.supcon_loss.SupConLoss
+    temperature: 0.05
+    base_temperature: 0.05
+    gather_distributed: true
+    contrast_mode: "all"
+
+optim:
+  _target_: torch.optim.Adam
+  _partial_: true
+  lr: 5.0e-4
+  weight_decay: 1.0e-5
+
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 30
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+
+logger:
+  wandb:
+    project: "brainbind_new_310"
+    name: ${task_name}
+    group: "ablation_eeg_things"
+    tags: ${tags}
+    notes: "Ablation: THINGS EEG SupCon contrastive only"

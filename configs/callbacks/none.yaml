@@ -1,0 +1,2 @@
+# empty file - use this to disable all callbacks
+# Usage: python tools/train.py callbacks=none

@@ -1,0 +1,55 @@
+# @package _global_
+
+# Experiment: BrainBind NATVIEW EEG - Dual Transformer - OmniLabel
+
+defaults:
+  - override /data: natview_eegfmri
+  - override /model: dual_transformer_natview
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "brainbind_natview_eeg_trans_supcon_omni"
+tags: ["supcon", "natview", "eeg", "dual_transformer", "omni"]
+
+data:
+  root1: ${paths.data_dir}/NATVIEW_EEGFMRI/segment_data
+  batch_size: 128
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+
+optim:
+  _target_: torch.optim.Adam
+  _partial_: true
+  lr: 5.0e-4
+  weight_decay: 1.0e-5
+
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 30
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+
+logger:
+  wandb:
+    project: "brainbind_new_217"
+    name: ${task_name}
+    group: "brainbind_natview_eeg_trans"
+    tags: ["supcon", "natview", "eeg", "dual_transformer", "omni"]
+    notes: "NATVIEW EEG-only DualTransformer OmniLabel training"
+
+# ── SupCon: override contrastive loss ──
+# Multiple subjects watch the same stimulus → SupCon groups same-stimulus
+# samples as positives instead of treating them as negatives (InfoNCE).
+model:
+  contrastive_loss:
+    _target_: src.models.losses.supcon_loss.SupConLoss
+    temperature: 0.05
+    base_temperature: 0.05
+    gather_distributed: true
+    contrast_mode: "all"

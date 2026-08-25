@@ -1,0 +1,55 @@
+# S4 dual encoder model for EEG + fMRI.
+#
+# EEG and fMRI are encoded by separate S4AE branches, then aligned to the same
+# video feature space with fused and per-modality InfoNCE losses.
+
+_target_: src.models.factory.build_model
+
+training_mode: "contrastive_only"
+contrastive_weight: 1.0
+per_modality_contrastive_weight: 0.5
+reconstruction_weight: 0.0
+
+eeg_roi_indices: null
+norm_input: true
+label_mode: "stim_label"
+
+backbone:
+  _target_: src.models.backbones.s4_dual_encoder.S4DualEncoderBackbone
+
+  embed_dim: ${embed_dim}
+  fuse_mode: "mean"
+  return_per_modality: true
+
+  # EEG: [B, channels, time]
+  eeg_C_in: ${data.eeg_channels}
+  eeg_L: 4000
+
+  # fMRI: [B, num_tr, voxels]
+  fmri_C_in: ${data.num_tr}
+  fmri_L: ${data.fmri_num_voxels}
+
+  # Shared S4AE branch capacity.
+  C: 32
+  C_latent: 64
+  L_norm: 512
+  kernel: "s4d"
+  bidirectional: false
+  num_blocks: 4
+  num_blocks_decoder: 2
+  num_lin_per_mlp: 2
+  use_act_bottleneck: false
+
+  # Temporal MLP resizes long EEG/fMRI axes before S4 blocks.
+  use_temporal_mlp: true
+  tmlp_layers: 2
+  tmlp_hidden: null
+  tmlp_dropout: 0.1
+  tmlp_use_ln: true
+
+contrastive_loss:
+  _target_: src.models.losses.contrastive_loss.InfoNCELoss
+  temperature: 0.05
+  gather_distributed: true
+
+reconstruction_loss: null

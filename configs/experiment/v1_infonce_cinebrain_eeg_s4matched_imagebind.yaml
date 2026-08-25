@@ -1,0 +1,54 @@
+# @package _global_
+# v1 architecture ablation: CineBrain EEG S4AE matched-size -> ImageBind.
+
+defaults:
+  - override /data: cinebrain
+  - override /model: s4ae_v1_matched
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "v1_infonce_cinebrain_eeg_s4matched_imagebind"
+tags: ["v1", "infonce", "cinebrain", "eeg", "imagebind", "s4ae", "matched_params"]
+
+embed_dim: 1024
+
+data:
+  root1: ${paths.cinebrain_dir}/processd_cog
+  cache_dir: ${paths.cinebrain_dir}/cache_ib
+  batch_size: 24
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+  eeg_channels: 64
+
+model:
+  backbone:
+    modality: "eeg"
+    L: 4000
+  contrastive_loss:
+    gather_distributed: true
+
+optim:
+  _target_: torch.optim.AdamW
+  _partial_: true
+  lr: 5.0e-4
+  weight_decay: 1.0e-5
+
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 50
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 2
+
+logger:
+  wandb:
+    project: "brainbind_v1_infonce"
+    name: ${task_name}
+    group: "cinebrain_s4_vs_transformer_imagebind"
+    tags: ${tags}
+    notes: "CineBrain EEG S4AE matched-size InfoNCE alignment to ImageBind, paired with v1_infonce_cinebrain_eeg_imagebind."

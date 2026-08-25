@@ -1,0 +1,72 @@
+# S4AE (State Space Autoencoder) Model Configuration
+# Matches BRIANBIND brainbind_eeg_s4ae_omni.yaml architecture
+# Uses real S4/S4D structured state-space kernels via AutoEncoderTemp
+
+_target_: src.models.factory.build_model
+
+# Training mode
+training_mode: "joint"  # Options: contrastive_only | reconstruction_only | joint
+
+# Loss weights (BRIANBIND: contrastive=1.0, reconstruction=0.25)
+contrastive_weight: 1.0
+reconstruction_weight: 0.25
+
+# ── EEG ROI channel selection ──
+# Visual cortex ROI: 16 channels (0-based indices), matching BRIANBIND
+# Set to null for full 64-channel mode (then override backbone.C_in: 64)
+eeg_roi_indices: [36,34,38,35,32,37,30,39,31,42,29,43,26,44,27,41]
+
+# Input z-score normalization before backbone (BRIANBIND: norm_input=true)
+norm_input: true
+
+# Label mode for contrastive loss:
+#   "stim_label" - use globally-consistent integer labels pre-computed by dataset
+#   "video_id"   - per-batch on-the-fly encoding from video_id strings
+label_mode: "stim_label"
+
+# ── Backbone: S4AE (wraps AutoEncoderTemp) ──
+backbone:
+  _target_: src.models.backbones.s4ae.S4AEBackbone
+
+  modality: "eeg"
+
+  # AutoEncoderTemp params (matching BRIANBIND brainbind_eeg_s4ae_omni.yaml)
+  # EEG input after ROI: [B, 16, 4000]  →  S4AE sees [B, C_in=16, L=4000]
+  C_in: 16                            # 16 ROI channels (override to 64 for full)
+  C: 32                               # hidden channel dim
+  C_latent: 64                        # bottleneck channel dim
+  L: 4000                             # num_tr * eeg_tr_length  (5 × 800)
+  L_norm: 512                         # normalised time length for S4 blocks
+  kernel: "s4d"
+  bidirectional: false
+  num_blocks: 4
+  num_blocks_decoder: 2
+  num_lin_per_mlp: 2
+  embedding_dim: 2048                 # matches video feature dim (Omni 2048)
+  use_act_bottleneck: false
+
+  # fMRI AutoEncoderTemp params (optional separate AE)
+  fmri_C_in: ${data.num_tr}           # 5 TRs as "channels"
+  fmri_L: ${data.fmri_num_voxels}     # 18926 voxels as "sequence length"
+
+  # Temporal MLP  (resizes L ↔ L_norm)
+  use_temporal_mlp: true
+  tmlp_layers: 2
+  tmlp_hidden: null
+  tmlp_dropout: 0.1
+  tmlp_use_ln: true
+
+# Loss: Contrastive (InfoNCE)
+# To switch to SupCon: model.contrastive_loss._target_=src.models.losses.supcon_loss.SupConLoss
+contrastive_loss:
+  _target_: src.models.losses.contrastive_loss.InfoNCELoss
+  temperature: 0.05
+  gather_distributed: true
+
+# Loss: Reconstruction (L1, matching BRIANBIND)
+reconstruction_loss:
+  _target_: src.models.losses.reconstruction_loss.ReconstructionLoss
+  loss_type: "l1"
+  modality_weights:
+    eeg: 1.0
+    fmri: 1.0

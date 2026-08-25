@@ -1,0 +1,35 @@
+# NATVIEW Dataset Configuration (alias for natview_eegfmri)
+# Naturalistic video viewing with simultaneous EEG and fMRI
+# Uses NATVIEWEEGfMRIDataModule which reuses CineBrain-compatible segment_*.json format.
+
+_target_: src.data.datamodules.natview_eegfmri_dm.NATVIEWEEGfMRIDataModule
+
+# ---- data root (contains segment_*.json files created by preprocess_natview.py) ---
+root1: ${paths.data_dir}/NATVIEW_EEGFMRI/segment_data
+root2: null
+
+# ---- TR / shape parameters (NATVIEW-specific) ----
+num_tr: 5
+eeg_channels: 60          # 60 EEG channels (CineBrain uses 64)
+eeg_tr_length: 1500       # samples per TR (CineBrain uses 800)
+fmri_num_voxels: 271633   # voxels per TR (CineBrain uses 18926)
+
+# ---- split strategy ----
+split_mode: "random"
+split_ratios: [0.6, 0.2, 0.2]
+split_seed: 42
+
+# Legacy subject-based split (only used when split_mode: "subject")
+train_subjects: null
+val_subjects: null
+test_subjects: null
+
+# ---- index cache ----
+cache_dir: ${paths.data_dir}/NATVIEW_EEGFMRI/cache
+
+# ---- DataLoader settings ----
+batch_size: 32
+num_workers: 8
+pin_memory: true
+persistent_workers: true
+drop_last: true

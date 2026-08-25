@@ -1,0 +1,39 @@
+# @package _global_
+
+# Experiment: Contrastive Learning Only (S4AE + CineBrain)
+
+defaults:
+  - override /data: cinebrain
+  - override /model: s4ae
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "contrastive_s4ae_cinebrain"
+tags: ["contrastive", "s4ae", "cinebrain"]
+
+data:
+  batch_size: 32
+
+optim:
+  _target_: torch.optim.Adam
+  _partial_: true
+  lr: 5e-4
+  weight_decay: 1e-5
+
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 200
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 2
+
+logger:
+  wandb:
+    project: "brainbind_new_310"
+    name: ${task_name}
+    tags: ["contrastive", "s4ae"]
+    notes: "Contrastive-only S4AE training"

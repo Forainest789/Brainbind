@@ -1,0 +1,45 @@
+# @package _global_
+
+# Sanity check: overfit the full NATVIEW EEG+fMRI dataset.
+
+defaults:
+  - override /data: natview_eegfmri
+  - override /model: s4_dual_encoder_natview
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "overfit_natview_both_s4ae_omni"
+tags: ["overfit", "sanity_check", "eeg", "fmri", "s4ae", "natview"]
+
+data:
+  root1: ${paths.data_dir}/NATVIEW_EEGFMRI/segment_data
+  batch_size: 64
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+  split_mode: "overfit"
+  drop_last: false
+
+optim:
+  _target_: torch.optim.Adam
+  _partial_: true
+  lr: 1.0e-3
+  weight_decay: 0.0
+
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 100
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+
+logger:
+  wandb:
+    project: "brainbind_overfit_test"
+    name: ${task_name}
+    tags: ${tags}
+    notes: "Overfit sanity check for model capacity and the data pipeline."

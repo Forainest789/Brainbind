@@ -1,0 +1,50 @@
+# @package _global_
+
+#
+
+defaults:
+  - override /data: things
+  - override /model: s4ae_things
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "overfit_things_eeg_s4ae_omni"
+tags: ["overfit", "sanity_check", "eeg", "s4ae", "things"]
+
+data:
+  modality: "eeg"
+  feature_source: "omni"
+  batch_size: 32
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+  split_mode: "overfit"
+  drop_last: false
+
+model:
+  backbone:
+    modality: "eeg"
+
+optim:
+  _target_: torch.optim.Adam
+  _partial_: true
+  lr: 1.0e-3
+  weight_decay: 0.0
+
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 100
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+
+logger:
+  wandb:
+    project: "brainbind_overfit_test"
+    name: ${task_name}
+    tags: ${tags}
+    notes: "Overfitting check: train and validation use the full dataset to verify model capacity and the data pipeline"

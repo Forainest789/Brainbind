@@ -1,0 +1,76 @@
+# S4AE Model Configuration for NATVIEW_EEGFMRI
+# Adapted from s4ae.yaml for NATVIEW data dimensions:
+#   EEG: 60 channels × 1500 samples/TR  (CineBrain: 64 × 800)
+#   fMRI: 10163 visual ROI voxels/TR    (CineBrain: 18926)
+#
+# EEG input convention: [B, channels, sequence]  (channel × sequence)
+# All 60 EEG channels are fed to the backbone (C_in=60).
+
+_target_: src.models.factory.build_model
+
+# Training mode
+training_mode: "joint"
+
+# Loss weights
+contrastive_weight: 1.0
+reconstruction_weight: 0.25
+
+# ── EEG ROI channel selection ──
+# NATVIEW has 60 channels; no ROI selection → use all channels
+eeg_roi_indices: null
+
+# Input z-score normalization before backbone
+norm_input: true
+
+# Label mode for contrastive loss:
+#   "stim_label" - use globally-consistent integer labels pre-computed by dataset
+#   "video_id"   - per-batch on-the-fly encoding from video_id strings
+label_mode: "stim_label"
+
+# ── Backbone: S4AE ──
+backbone:
+  _target_: src.models.backbones.s4ae.S4AEBackbone
+
+  modality: "eeg"
+
+  # NATVIEW dimensions:
+  # EEG input: [B, 60, 7500]  →  C_in=60, L=7500
+  C_in: 60                     # All 60 EEG channels
+  C: 64                        # hidden channel dim (unified across datasets)
+  C_latent: 64                 # bottleneck channel dim (unified)
+  L: 7500                      # num_tr * eeg_tr_length = 5 × 1500
+  L_norm: 256                  # normalised time length for S4 blocks (was 512)
+  kernel: "s4d"
+  bidirectional: false
+  num_blocks: 4
+  num_blocks_decoder: 2
+  num_lin_per_mlp: 2
+  embedding_dim: 2048          # matches video feature dim (Omni=2048, IB=1024 overridden in experiment)
+  use_act_bottleneck: false
+
+  fmri_C_in: ${data.num_tr}           # 5 TRs as "channels"
+  fmri_L: ${data.fmri_num_voxels}     # 10163 visual ROI voxels
+  fmri_C: 32                          # fMRI hidden channels (smaller than EEG)
+  fmri_C_latent: 128                  # fMRI bottleneck channels (larger than EEG)
+  fmri_bidirectional: true             # fMRI uses bidirectional S4
+
+  # Temporal MLP
+  use_temporal_mlp: true
+  tmlp_layers: 2
+  tmlp_hidden: null
+  tmlp_dropout: 0.1
+  tmlp_use_ln: true
+
+# Loss: Contrastive
+contrastive_loss:
+  _target_: src.models.losses.contrastive_loss.InfoNCELoss
+  temperature: 0.07
+  gather_distributed: true
+
+# Loss: Reconstruction (L1)
+reconstruction_loss:
+  _target_: src.models.losses.reconstruction_loss.ReconstructionLoss
+  loss_type: "l1"
+  modality_weights:
+    eeg: 1.0
+    fmri: 1.0

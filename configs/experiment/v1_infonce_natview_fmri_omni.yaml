@@ -1,0 +1,55 @@
+# @package _global_
+# BrainBind v1 correction: NATVIEW fMRI -> Omni video feature alignment with InfoNCE.
+
+defaults:
+  - override /data: natview_eegfmri
+  - override /model: dual_transformer_natview
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "v1_infonce_natview_fmri_omni"
+tags: ["v1", "infonce", "natview", "fmri", "omni", "dual_transformer"]
+
+data:
+  root1: ${paths.data_dir}/NATVIEW_EEGFMRI/segment_data
+  batch_size: 24
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+
+model:
+  training_mode: "contrastive_only"
+  contrastive_weight: 1.0
+  reconstruction_weight: 0.0
+  backbone:
+    modality: "fmri"
+    embed_dim: 2048
+  contrastive_loss:
+    _target_: src.models.losses.contrastive_loss.InfoNCELoss
+    temperature: 0.05
+    gather_distributed: true
+
+optim:
+  _target_: torch.optim.AdamW
+  _partial_: true
+  lr: 1.0e-4
+  weight_decay: 1.0e-5
+
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 30
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+
+logger:
+  wandb:
+    project: "brainbind_v1_infonce"
+    name: ${task_name}
+    group: "natview_omni"
+    tags: ${tags}
+    notes: "NATVIEW fMRI-only InfoNCE alignment to Omni video features."

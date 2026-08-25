@@ -1,0 +1,53 @@
+# THINGS-EEG Dataset Configuration
+# EEG responses to object images (uses unified ThingsDataModule, modality=eeg)
+
+_target_: src.data.datamodules.things_dm.ThingsDataModule
+
+# ---- modality ----
+modality: "eeg"
+
+# ---- data paths ----
+eeg_dir: ${paths.data_dir}/things/things-eeg/epochs_npy
+fmri_dir: null
+fmri_metadata_dir: null
+feature_dir: ${paths.data_dir}/things/image_feature
+feature_source: "omni"
+
+# ---- subjects ----
+eeg_subjects:
+  - "sub-01"
+  - "sub-02"
+  - "sub-03"
+  - "sub-04"
+  - "sub-05"
+  - "sub-06"
+  - "sub-07"
+  - "sub-08"
+  - "sub-09"
+  - "sub-10"
+fmri_subjects: []
+
+# ---- shape params ----
+eeg_channels: 63
+eeg_timepoints: 101
+fmri_num_voxels: 211339
+num_tr: 1
+
+# ---- normalization ----
+normalize_eeg: true
+normalize_fmri: false
+
+# ---- split ----
+split_mode: "random"
+split_ratios: [0.8, 0.1, 0.1]
+split_seed: 42
+
+# ---- label mapping cache ----
+cache_dir: ${paths.data_dir}/things/cache
+
+# ---- DataLoader ----
+batch_size: 128
+num_workers: 8
+pin_memory: true
+persistent_workers: true
+drop_last: true

@@ -1,0 +1,35 @@
+# CineBrain Dataset — Episode-Disjoint Split
+#
+#
+#   python tools/train.py experiment=<exp> data=cinebrain_episode
+
+_target_: src.data.datamodules.cinebrain_dm.CineBrainDataModule
+
+# ---- data roots ----
+root1: ${paths.cinebrain_dir}/processd_data
+root2: null
+
+# ---- TR / shape parameters ----
+num_tr: 5
+eeg_channels: 64
+eeg_tr_length: 800
+fmri_num_voxels: 18926
+
+# ---- episode-disjoint split ----
+split_mode: "episode"
+split_ratios: [0.6, 0.2, 0.2]
+split_seed: 42
+
+train_subjects: null
+val_subjects: null
+test_subjects: null
+
+# ---- index cache ----
+cache_dir: ${paths.cinebrain_dir}/cache
+
+# ---- DataLoader settings ----
+batch_size: 64
+num_workers: 8
+pin_memory: true
+persistent_workers: true
+drop_last: true

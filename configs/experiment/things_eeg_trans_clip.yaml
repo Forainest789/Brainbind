@@ -1,0 +1,49 @@
+# @package _global_
+
+# Experiment: THINGS EEG - Dual Transformer (CLIP features, 1024-dim)
+
+defaults:
+  - override /data: things
+  - override /model: dual_transformer_things
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "things_eeg_trans_clip"
+tags: ["things", "eeg", "dual_transformer", "clip"]
+
+data:
+  modality: "eeg"
+  feature_source: "clip"
+  batch_size: 32
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+
+model:
+  backbone:
+    embed_dim: 1024
+
+optim:
+  _target_: torch.optim.Adam
+  _partial_: true
+  lr: 5.0e-4
+  weight_decay: 1.0e-5
+
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 30
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+
+logger:
+  wandb:
+    project: "brainbind_new_310"
+    name: ${task_name}
+    group: "things_eeg_trans"
+    tags: ${tags}
+    notes: "THINGS EEG-only DualTransformer training (CLIP 1024-dim features)"

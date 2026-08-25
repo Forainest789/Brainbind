@@ -1,0 +1,51 @@
+# @package _global_
+#
+#   python tools/train.py -m experiment=loso_natview_fmri_trans_omni \
+#     data.test_subject=sub-01,sub-02,sub-03,...,sub-22
+#
+
+defaults:
+  - override /data: natview_loso
+  - override /model: dual_transformer_natview
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "loso_natview_fmri_trans_omni"
+tags: ["loso", "cross_subject", "natview", "fmri", "transformer", "omni"]
+
+data:
+  test_subject: "sub-22"
+
+model:
+  training_mode: "joint"
+  contrastive_weight: 1.0
+  reconstruction_weight: 0.25
+  contrastive_loss:
+    _target_: src.models.losses.contrastive_loss.InfoNCELoss
+    temperature: 0.05
+    gather_distributed: true
+
+optim:
+  _target_: torch.optim.AdamW
+  _partial_: true
+  lr: 5.0e-4
+  weight_decay: 1.0e-5
+
+scheduler:
+  num_warmup_steps: 500
+  num_training_steps: 50000
+
+trainer:
+  max_epochs: 50
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 2
+
+logger:
+  wandb:
+    project: "brainbind_new_217"
+    name: ${task_name}
+    group: "loso_cross_subject"
+    tags: ${tags}
+    notes: "LOSO generalization: held-out subject test (NATVIEW fMRI, best model config)"

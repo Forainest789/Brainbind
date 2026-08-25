@@ -1,0 +1,34 @@
+# Linear-probe baseline (single linear layer brain → video feature space).
+#
+# Smallest possible "learned" model — establishes whether any neural depth
+# is needed for the alignment to work.  Re-uses MLPBaseline with empty
+# hidden_dims so the encoder collapses to one nn.Linear + LayerNorm.
+#
+# Paper table row: "Linear probe (1 layer, no nonlinearity)"
+
+_target_: src.models.factory.build_model
+
+training_mode: "contrastive_only"
+contrastive_weight: 1.0
+reconstruction_weight: 0.0
+
+eeg_roi_indices: null
+norm_input: true
+label_mode: "stim_label"
+
+backbone:
+  _target_: src.models.backbones.mlp_baseline.MLPBaseline
+  modality: "eeg"            # override per experiment cell
+  input_channels: ${data.eeg_channels}
+  input_length: 4000         # override to data.num_tr * eeg_tr_length for the cell
+  hidden_dims: []            # ← linear probe: NO hidden layers
+  embed_dim: ${embed_dim}
+  dropout: 0.0
+  use_ln: true               # one LayerNorm + final Linear
+
+contrastive_loss:
+  _target_: src.models.losses.contrastive_loss.InfoNCELoss
+  temperature: 0.05
+  gather_distributed: true
+
+reconstruction_loss: null

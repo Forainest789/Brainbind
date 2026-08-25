@@ -1,0 +1,41 @@
+# NATVIEW Dataset — Leave-One-Subject-Out (LOSO) Split
+#
+#
+#   python tools/train.py experiment=loso_natview_fmri_trans_omni \
+#     data.test_subject=sub-01
+#
+
+_target_: src.data.datamodules.natview_eegfmri_dm.NATVIEWEEGfMRIDataModule
+
+# ---- data root ----
+root1: ${paths.data_dir}/NATVIEW_EEGFMRI/segment_data
+root2: null
+
+# ---- TR / shape parameters (NATVIEW-specific) ----
+num_tr: 5
+eeg_channels: 60
+eeg_tr_length: 1500
+fmri_num_voxels: 271633
+
+# ---- LOSO split strategy ----
+split_mode: "loso"
+split_seed: 42
+
+test_subject: "sub-22"
+
+loso_val_ratio: 0.2
+
+train_subjects: null
+val_subjects: null
+test_subjects: null
+split_ratios: [0.6, 0.2, 0.2]
+
+# ---- index cache ----
+cache_dir: ${paths.data_dir}/NATVIEW_EEGFMRI/cache
+
+# ---- DataLoader settings ----
+batch_size: 8
+num_workers: 4
+pin_memory: false
+persistent_workers: false
+drop_last: true

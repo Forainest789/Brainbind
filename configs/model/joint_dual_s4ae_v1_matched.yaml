@@ -1,0 +1,74 @@
+# Joint-Dual S4AE v1 matched-size backbone.
+#
+# Two smaller S4AE encoders are used so the dual-branch S4 model stays in the
+# same broad parameter regime as the v1 DualTransformer while testing whether
+# separate EEG/fMRI S4 encoders improve shared video alignment.
+
+_target_: src.models.factory.build_model
+
+training_mode: "contrastive_only"
+contrastive_weight: 1.0
+per_modality_contrastive_weight: 0.5
+reconstruction_weight: 0.0
+
+eeg_roi_indices: null
+norm_input: true
+label_mode: "stim_label"
+
+backbone:
+  _target_: src.models.backbones.joint_dual.JointDualBackbone
+
+  embed_dim: ${embed_dim}
+  fuse_mode: "mean"
+  return_per_modality: true
+
+  eeg_encoder:
+    _target_: src.models.backbones.s4ae.S4AEBackbone
+    modality: "eeg"
+    C_in: ${data.eeg_channels}
+    C: 32
+    C_latent: 16
+    L: 4000
+    L_norm: 512
+    kernel: "s4d"
+    bidirectional: false
+    num_blocks: 4
+    num_blocks_decoder: 2
+    num_lin_per_mlp: 2
+    embedding_dim: ${embed_dim}
+    use_act_bottleneck: false
+    use_temporal_mlp: true
+    tmlp_layers: 2
+    tmlp_hidden: null
+    tmlp_dropout: 0.1
+    tmlp_use_ln: true
+
+  fmri_encoder:
+    _target_: src.models.backbones.s4ae.S4AEBackbone
+    modality: "fmri"
+    C_in: ${data.num_tr}
+    C: 32
+    C_latent: 16
+    L: ${data.fmri_num_voxels}
+    L_norm: 512
+    kernel: "s4d"
+    bidirectional: false
+    num_blocks: 4
+    num_blocks_decoder: 2
+    num_lin_per_mlp: 2
+    embedding_dim: ${embed_dim}
+    use_act_bottleneck: false
+    fmri_C_in: ${data.num_tr}
+    fmri_L: ${data.fmri_num_voxels}
+    use_temporal_mlp: true
+    tmlp_layers: 2
+    tmlp_hidden: null
+    tmlp_dropout: 0.1
+    tmlp_use_ln: true
+
+contrastive_loss:
+  _target_: src.models.losses.contrastive_loss.InfoNCELoss
+  temperature: 0.05
+  gather_distributed: true
+
+reconstruction_loss: null

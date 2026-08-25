@@ -1,0 +1,53 @@
+# @package _global_
+
+# Experiment: BrainBind Both (EEG+fMRI) - Dual Transformer (Omni features)
+
+defaults:
+  - override /data: cinebrain
+  - override /model: dual_transformer
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "brainbind_both_trans_supcon_omni"
+tags: ["supcon", "eeg", "fmri", "dual_transformer", "omni"]
+
+data:
+  root1: ${paths.cinebrain_dir}/processd_data
+  batch_size: 32
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+  eeg_channels: 64
+
+optim:
+  lr: 1.0e-4
+  weight_decay: 1.0e-5
+
+scheduler:
+  num_warmup_steps: 1000
+  num_training_steps: 100000
+
+trainer:
+  max_epochs: 30
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+
+logger:
+  wandb:
+    project: "brainbind_new_217"
+    name: ${task_name}
+    tags: ["supcon", "eeg", "fmri", "dual_transformer", "omni"]
+    notes: "Dual-modality DualTransformer training (Omni features)"
+
+# ── SupCon: override contrastive loss ──
+# Multiple subjects watch the same stimulus → SupCon groups same-stimulus
+# samples as positives instead of treating them as negatives (InfoNCE).
+model:
+  contrastive_loss:
+    _target_: src.models.losses.supcon_loss.SupConLoss
+    temperature: 0.05
+    base_temperature: 0.05
+    gather_distributed: true
+    contrast_mode: "all"

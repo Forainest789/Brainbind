@@ -1,0 +1,10 @@
+# NATVIEW dataset, ImageBind (1024-d) video features.
+# Same structure as natview_eegfmri.yaml but points to the IB segment data root.
+
+defaults:
+  - natview_eegfmri
+
+# Override root1 to ImageBind-extracted segment data directory.
+# (Produced by tools/extract_natview_video_features.py with --mode ib.)
+root1: ${paths.data_dir}/NATVIEW_EEGFMRI/segment_data_ib
+cache_dir: ${paths.data_dir}/NATVIEW_EEGFMRI/cache_ib

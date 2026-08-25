@@ -1,0 +1,64 @@
+# @package _global_
+# Baseline cell: CineBrain fMRI MLP (no temporal modeling) -> ImageBind.
+
+defaults:
+  - override /data: cinebrain_ib
+  - override /model: mlp_baseline
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "v1_infonce_cinebrain_mlp_fmri_imagebind"
+tags: ["v1", "infonce", "cinebrain", "fmri", "imagebind", "mlp", "baseline", "no_temporal"]
+
+embed_dim: 1024
+
+data:
+  batch_size: 32
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+  eeg_channels: 64
+
+model:
+  training_mode: "contrastive_only"
+  contrastive_weight: 1.0
+  reconstruction_weight: 0.0
+  eeg_roi_indices: null
+  backbone:
+    modality: "fmri"
+    input_channels: ${data.num_tr}
+    input_length: ${data.fmri_num_voxels}
+    hidden_dims: [2048, 1024]
+    embed_dim: ${embed_dim}
+    dropout: 0.1
+    use_ln: true
+  contrastive_loss:
+    _target_: src.models.losses.contrastive_loss.InfoNCELoss
+    temperature: 0.05
+    gather_distributed: true
+  reconstruction_loss: null
+
+optim:
+  _target_: torch.optim.AdamW
+  _partial_: true
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 50
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+
+logger:
+  wandb:
+    project: "brainbind_v1_infonce"
+    name: ${task_name}
+    group: "cinebrain_baselines_imagebind"
+    tags: ${tags}
+    notes: "MLP baseline (no temporal modeling) for CineBrain fMRI vs ImageBind."

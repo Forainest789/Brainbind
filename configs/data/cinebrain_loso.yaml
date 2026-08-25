@@ -1,0 +1,42 @@
+# CineBrain Dataset — Leave-One-Subject-Out (LOSO) Split
+#
+#
+#
+#   python tools/train.py experiment=loso_cinebrain_eeg_trans_supcon_omni \
+#     data.test_subject=sub-0003
+#
+
+_target_: src.data.datamodules.cinebrain_dm.CineBrainDataModule
+
+# ---- data roots ----
+root1: ${paths.cinebrain_dir}/processd_data
+root2: null
+
+# ---- TR / shape parameters ----
+num_tr: 5
+eeg_channels: 64
+eeg_tr_length: 800
+fmri_num_voxels: 18926
+
+# ---- LOSO split strategy ----
+split_mode: "loso"
+split_seed: 42
+
+test_subject: "sub-0006"
+
+loso_val_ratio: 0.2
+
+train_subjects: null
+val_subjects: null
+test_subjects: null
+split_ratios: [0.6, 0.2, 0.2]
+
+# ---- index cache ----
+cache_dir: ${paths.cinebrain_dir}/cache
+
+# ---- DataLoader settings ----
+batch_size: 8
+num_workers: 4
+pin_memory: false
+persistent_workers: false
+drop_last: true

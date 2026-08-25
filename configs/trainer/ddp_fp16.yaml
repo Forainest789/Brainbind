@@ -1,0 +1,11 @@
+# DDP Trainer with Mixed Precision (FP16)
+# Inherits from default trainer config
+
+defaults:
+  - default
+
+strategy: ddp
+accelerator: gpu
+devices: auto
+precision: 16-mixed
+sync_batchnorm: true

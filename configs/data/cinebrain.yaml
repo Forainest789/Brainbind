@@ -1,0 +1,38 @@
+# CineBrain Dataset Configuration
+# Wraps CineBrainEEGfMRIDataset (segment_*.json based) as a LightningDataModule.
+#
+# Each sample = (video_segment, subject) → {video, eeg, fmri, video_id, subject_id}
+
+_target_: src.data.datamodules.cinebrain_dm.CineBrainDataModule
+
+# ---- data roots (contain segment_*.json files) ----
+root1: ${paths.cinebrain_dir}/processd_data
+root2: null  # optional second root for dual video features
+
+# ---- TR / shape parameters ----
+num_tr: 5
+eeg_channels: 64
+eeg_tr_length: 800       # samples per TR → total EEG = eeg_channels × (num_tr × eeg_tr_length)
+fmri_num_voxels: 18926   # voxels per TR → fMRI shape = [num_tr, fmri_num_voxels]
+
+# ---- split strategy ----
+# "random": all subjects pooled, then random_split (matching BRIANBIND)
+# "subject": per-subject split (legacy)
+split_mode: "random"
+split_ratios: [0.8, 0.2]   # train / val (match BRIANBIND 90/10 split)
+split_seed: 42
+
+# Legacy subject-based split (only used when split_mode: "subject")
+train_subjects: null
+val_subjects: null
+test_subjects: null
+
+# ---- index cache (speeds up repeated runs) ----
+cache_dir: ${paths.cinebrain_dir}/cache
+
+# ---- DataLoader settings ----
+batch_size: 32
+num_workers: 8
+pin_memory: true
+persistent_workers: true
+drop_last: true

@@ -1,0 +1,54 @@
+# @package _global_
+#
+#   python tools/train.py -m experiment=loso_cinebrain_eeg_trans_supcon_omni \
+#     data.test_subject=sub-0001,sub-0002,sub-0003,sub-0004,sub-0005,sub-0006
+#
+
+defaults:
+  - override /data: cinebrain_loso
+  - override /model: dual_transformer
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "loso_cinebrain_eeg_trans_supcon_omni"
+tags: ["loso", "cross_subject", "cinebrain", "eeg", "transformer", "supcon", "omni"]
+
+data:
+  test_subject: "sub-0006"
+  eeg_channels: 64
+
+model:
+  training_mode: "joint"
+  contrastive_weight: 1.0
+  reconstruction_weight: 0.25
+  contrastive_loss:
+    _target_: src.models.losses.supcon_loss.SupConLoss
+    temperature: 0.05
+    base_temperature: 0.05
+    gather_distributed: true
+    contrast_mode: "all"
+
+optim:
+  _target_: torch.optim.AdamW
+  _partial_: true
+  lr: 5.0e-4
+  weight_decay: 1.0e-5
+
+scheduler:
+  num_warmup_steps: 500
+  num_training_steps: 50000
+
+trainer:
+  max_epochs: 50
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 2
+
+logger:
+  wandb:
+    project: "brainbind_new_217"
+    name: ${task_name}
+    group: "loso_cross_subject"
+    tags: ${tags}
+    notes: "LOSO generalization: held-out subject test (CineBrain EEG, best model config)"

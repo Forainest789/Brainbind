@@ -1,0 +1,49 @@
+# @package _global_
+
+# Experiment: BrainBind fMRI - S4AE
+
+defaults:
+  - override /data: cinebrain
+  - override /model: s4ae
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "brainbind_fmri_s4ae"
+tags: ["fmri", "s4ae"]
+
+data:
+  batch_size: 48
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+  eeg_channels: 64
+  split_mode: "random"
+  split_ratios: [0.6, 0.2, 0.2]
+  train_subjects: null
+  val_subjects: null
+  test_subjects: null
+
+
+optim:
+  _target_: torch.optim.Adam
+  _partial_: true
+  lr: 5.0e-4
+  weight_decay: 1.0e-5
+
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 30
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+
+logger:
+  wandb:
+    project: "brainbind_new_310"
+    name: ${task_name}
+    tags: ["fmri", "s4ae"]
+    notes: "fMRI-only S4AE training (CineBrain)"

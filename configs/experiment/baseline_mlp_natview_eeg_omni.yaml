@@ -1,0 +1,49 @@
+# @package _global_
+#
+
+defaults:
+  - override /data: natview_eegfmri
+  - override /model: mlp_baseline
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "baseline_mlp_natview_eeg_omni"
+tags: ["baseline", "mlp", "natview", "eeg", "omni", "no_temporal"]
+
+data:
+  root1: ${paths.data_dir}/NATVIEW_EEGFMRI/segment_data
+  batch_size: 32
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+
+# NATVIEW: 60 channels × 7500 timepoints (5 TR × 1500)
+model:
+  backbone:
+    input_channels: 60      # NATVIEW: 60 EEG channels (no ROI selection)
+    input_length: 7500      # 5 TR × 1500 samples/TR
+  eeg_roi_indices: null
+
+optim:
+  _target_: torch.optim.AdamW
+  _partial_: true
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 50
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+
+logger:
+  wandb:
+    project: "brainbind_new_217"
+    name: ${task_name}
+    group: "baseline_comparison"
+    tags: ${tags}
+    notes: "MLP baseline on NATVIEW EEG — no temporal modeling"

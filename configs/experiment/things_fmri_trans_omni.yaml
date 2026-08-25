@@ -1,0 +1,45 @@
+# @package _global_
+
+# Experiment: THINGS fMRI - Dual Transformer (Omni features, 2048-dim)
+
+defaults:
+  - override /data: things
+  - override /model: dual_transformer_things
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "things_fmri_trans_omni"
+tags: ["things", "fmri", "dual_transformer", "omni"]
+
+data:
+  modality: "fmri"
+  feature_source: "omni"
+  batch_size: 32
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+
+optim:
+  _target_: torch.optim.Adam
+  _partial_: true
+  lr: 1.0e-4
+  weight_decay: 1.0e-5
+
+scheduler:
+  type: "cosine_annealing"
+  lr_min_factor: 0.01
+
+trainer:
+  max_epochs: 30
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+
+logger:
+  wandb:
+    project: "brainbind_new_310"
+    name: ${task_name}
+    group: "things_fmri_trans"
+    tags: ${tags}
+    notes: "THINGS fMRI-only DualTransformer training (Omni 2048-dim features)"

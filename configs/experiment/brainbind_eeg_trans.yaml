@@ -1,0 +1,47 @@
+# @package _global_
+
+# Experiment: BrainBind EEG - Dual Transformer
+
+defaults:
+  - override /data: cinebrain
+  - override /model: dual_transformer
+  - override /trainer: ddp_fp16
+  - override /callbacks: default
+  - override /logger: wandb
+
+task_name: "brainbind_eeg_trans"
+tags: ["eeg", "dual_transformer"]
+
+data:
+  batch_size: 32
+  num_workers: 4
+  pin_memory: false
+  persistent_workers: false
+  eeg_channels: 64
+  split_mode: "random"
+  split_ratios: [0.6, 0.2, 0.2]
+  train_subjects: null
+  val_subjects: null
+  test_subjects: null
+
+
+optim:
+  lr: 5.0e-4
+  weight_decay: 1.0e-5
+
+scheduler:
+  num_warmup_steps: 1000
+  num_training_steps: 100000
+
+trainer:
+  max_epochs: 30
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+
+logger:
+  wandb:
+    project: "brainbind_new_310"
+    name: ${task_name}
+    tags: ["eeg", "dual_transformer"]
+    notes: "EEG-only DualTransformer training (CineBrain)"

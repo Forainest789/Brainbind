@@ -1,0 +1,10 @@
+# CineBrain dataset, ImageBind (1024-d) video features.
+# Same structure as cinebrain.yaml but points to the IB segment data root.
+
+defaults:
+  - cinebrain
+
+# Override root1 to the ImageBind-preprocessed segment data directory.
+# (CineBrain stores IB-extracted video features in processd_cog/.)
+root1: ${paths.cinebrain_dir}/processd_cog
+cache_dir: ${paths.cinebrain_dir}/cache_ib
